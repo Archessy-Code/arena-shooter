@@ -1,0 +1,134 @@
+<div class="game-container">
+  <!-- Efecto de Daño (Hit flash) -->
+  <div class="hit-overlay" [class.active]="isHit"></div>
+
+  <!-- Canvas Principal -->
+  <canvas #gameCanvas class="game-canvas"></canvas>
+
+  <!-- HUD PANEL: Estadísticas (Top-Left) -->
+  <div class="hud-panel stats-panel" *ngIf="myPlayer">
+    <div class="stat-item health-item">
+      <div class="stat-header">
+        <span class="icon">❤</span>
+        <span class="label">SALUD</span>
+        <span class="value">{{ myPlayer.hp | number:'1.0-0' }}%</span>
+      </div>
+      <div class="bar-bg">
+        <div class="bar-fill health-fill" [style.width.%]="myPlayer.hp" [class.low]="myPlayer.hp <= 30"></div>
+      </div>
+    </div>
+    <div class="stat-grid">
+      <div class="grid-item">
+        <span class="grid-icon">⚔</span>
+        <div class="grid-info">
+          <span class="grid-label">KILLS</span>
+          <span class="grid-value gold-text">{{ myPlayer.kills }}</span>
+        </div>
+      </div>
+      <div class="grid-item">
+        <span class="grid-icon">☠</span>
+        <div class="grid-info">
+          <span class="grid-label">MUERTES</span>
+          <span class="grid-value red-text">{{ myPlayer.deaths }}</span>
+        </div>
+      </div>
+      <div class="grid-item">
+        <span class="grid-icon">👥</span>
+        <div class="grid-info">
+          <span class="grid-label">SALA</span>
+          <span class="grid-value cyan-text">{{ playerCount }}/8</span>
+        </div>
+      </div>
+      <div class="grid-item">
+        <span class="grid-icon">⚙</span>
+        <div class="grid-info">
+          <span class="grid-label">FPS</span>
+          <span class="grid-value">{{ fps }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HUD PANEL: Ranking (Top-Right) -->
+  <div class="hud-panel ranking-panel">
+    <div class="panel-header">
+      <span class="icon">🏆</span>
+      <span class="title">RIVALES</span>
+    </div>
+    <div class="ranking-list">
+      <div *ngFor="let p of getRanking(); let idx = index" class="ranking-item" [class.self]="p.id === currentPlayerId">
+        <span class="rank-num">#{{ idx + 1 }}</span>
+        <span class="rank-name">{{ p.username }}</span>
+        <span class="rank-score">{{ p.kills }} <span class="mini-icon">⚔</span></span>
+      </div>
+      <div *ngIf="getRanking().length === 0" class="no-players">Buscando oponentes...</div>
+    </div>
+  </div>
+
+  <!-- HUD PANEL: Controles (Bottom-Left) -->
+  <div class="hud-panel controls-panel">
+    <div class="panel-header">
+      <span class="icon">🎮</span>
+      <span class="title">CONTROLES</span>
+    </div>
+    <div class="controls-list">
+      <div class="control-item">
+        <span class="key-badge">W A S D</span>
+        <span class="action">Moverse</span>
+      </div>
+      <div class="control-item">
+        <span class="key-badge">CLIC</span>
+        <span class="action">Disparar</span>
+      </div>
+      <div class="control-item">
+        <span class="key-badge">C</span>
+        <span class="action">Chat</span>
+      </div>
+      <div class="control-item">
+        <span class="key-badge">P</span>
+        <span class="action">Daño (Debug)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Panel de Conexión/Error -->
+  <div class="connection-panel" *ngIf="!isConnected" [@fadeInOut]>
+    <div class="error-message">
+      <h2>⚠️ Desconectado</h2>
+      <p>{{ errorMessage || 'Conectando al servidor...' }}</p>
+      <button (click)="reconnect()" class="btn-reconnect">🔄 Reconectar</button>
+    </div>
+  </div>
+
+  <!-- Chat Modal -->
+  <div class="chat-container" *ngIf="showChat">
+    <div class="chat-header">
+      <h3>💬 CHAT</h3>
+      <button class="btn-close" (click)="showChat = false">✕</button>
+    </div>
+    <div #chatMessagesContainer class="chat-messages">
+      <div *ngFor="let msg of chatMessages" class="chat-msg">
+        <span class="chat-time">[{{ msg.timestamp | date:'HH:mm:ss' }}]</span>
+        <span class="chat-user" [class.self]="msg.username === (myPlayer?.username || 'Player')">{{ msg.username }}:</span>
+        <span class="chat-text">{{ msg.message }}</span>
+      </div>
+    </div>
+    <div class="chat-input">
+      <input 
+        type="text" 
+        [(ngModel)]="chatInput"
+        placeholder="Escribe un mensaje..."
+        (keyup.enter)="sendChatMessage()"
+        autofocus>
+      <button (click)="sendChatMessage()">Enviar</button>
+    </div>
+  </div>
+
+  <!-- Overlay de Muerte -->
+  <div class="death-overlay" *ngIf="myPlayer && !myPlayer.isAlive">
+    <div class="death-content">
+      <h1>☠️ MUERTO</h1>
+      <p>Respawneando en {{ myPlayer.respawnTime ? ((myPlayer.respawnTime - (gameState.timestamp || 0)) / 1000).toFixed(1) : '...' }} segundos...</p>
+    </div>
+  </div>
+</div>
